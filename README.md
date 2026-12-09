@@ -1,62 +1,62 @@
-# Dataset — Previsão de risco de tempestade a partir do céu
+# Projeto do céu
 
-Projeto do assessment Clube de Programação e ML.
-Ideia: classificar a foto do céu e estimar o risco de chuva forte / tempestade.
+A ideia é simples: mostrar uma foto do céu para o modelo e ele dizer se o
+céu está limpo, nublado ou de tempestade. A partir disso a gente estima o
+risco de chuva forte.
 
-## Estrutura
+## O dataset
 
-```
-dataset/
-  ceu_limpo/    5 imagens — céu azul, pouca ou nenhuma nuvem
-  nublado/     10 imagens — céu cinzento, encoberto, sem tempestade
-  tempestade/   7 imagens — nuvens escuras / cumulonimbus, céu de tempestade
-```
+São 22 fotos, separadas em três pastas dentro de `dataset/`:
 
-Total: **22 imagens**. É um dataset pequeno, de protótipo: para o treino de
-hoje à noite vamos usar aumento de dados (rotação, brilho, espelho) e um
-modelo pré-treinado (YOLOv8-cls), e deixar claro no relatório que a acurácia
-vale para este conjunto de demonstração, não para previsão operacional.
+- `ceu_limpo/` — 5 fotos de céu azul, com pouca nuvem
+- `nublado/` — 10 fotos de céu cinzento, encoberto
+- `tempestade/` — 7 fotos de nuvens escuras, tipo cumulonimbus
 
-## Classes e risco
+Todas as fotos são de uso livre (Creative Commons ou CC0), peguei no
+Openverse e no Wikimedia Commons. A lista com a origem de cada uma está
+no `FONTES.json`.
 
-| Classe | Significado | Risco de chuva forte |
-|---|---|---|
-| ceu_limpo | Céu azul, poucas nuvens | Baixo |
-| nublado | Céu encoberto, cinzento | Moderado |
-| tempestade | Nuvens escuras / cumulonimbus | Alto |
+É um dataset pequeno, feito para o trabalho. Dá para treinar e testar a
+ideia, mas não é suficiente para um sistema de verdade. Isso está
+explicado melhor no relatório.
 
-## Fontes
+## As classes e o risco
 
-Todas as imagens são de uso livre (Creative Commons ou CC0), buscadas via
-Openverse e Wikimedia Commons. Lista completa com URL de origem e licença
-em `FONTES.json`.
+- céu limpo: risco baixo
+- nublado: risco moderado
+- tempestade: risco alto
 
-- ceu_limpo: Flickr via Openverse, licença CC BY (ex.: "Single white cloud on a clear blue sky", Horia Varlan).
-- nublado: WordPress Photos (CC0) e Flickr/Wikimedia (CC BY).
-- tempestade: Flickr via Openverse (CC BY) e Wikimedia Commons
-  (ex.: "Thunderstorm Clouds - panoramio", "Clouds-dusk-thunderstorm-near").
+## Como rodar
 
-Observações de qualidade (conferidas por amostragem):
-- limpo-01: céu azul com uma nuvem branca — ótimo exemplo da classe.
-- nublado-01: céu encoberto sobre cidade/montanhas — céu domina o quadro, ok.
-- tempestade-03: grande cumulonimbus — bom exemplo, apesar de ainda haver azul no topo.
-- Algumas fotos do Flickr retornaram 403 e foram descartadas; por isso
-  ceu_limpo ficou com 5 e tempestade com 7. Se sobrar tempo, completar
-  ceu_limpo e tempestade até 10 cada.
+Criar o ambiente virtual e instalar as dependências:
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
 
-## Como rodar 
+## Treinar o modelo:
+- python treinar_ceu.py: Ele separa as fotos em treino e validação, treina o YOLOv8 e mostra a
+acurácia no final. O modelo treinado fica em
+`runs/ceu_yolov8n_cls/weights/best.pt`.
 
-- `treinar_ceu.py` — separa treino/validação (17 treino + 5 validação, seed 42),
-  treina o YOLOv8n-cls por 30 épocas e imprime a acurácia por classe.
-  Modelo salvo em `runs/ceu_yolov8n_cls/weights/best.pt`.
-- `prever_ceu.py <foto.jpg> [--clima]` — classifica uma foto nova e, com
-  `--clima`, cruza com o Open-Meteo de Caldas Novas/GO (API gratuita,
-  verificada em 08/12: responde com probabilidade de chuva por hora).
 
-Passos:
-```bash
-pip install ultralytics opencv-python
-python3 treinar_ceu.py
-python3 prever_ceu.py dataset/tempestade/tempestade-03.jpg --clima
-```
+## Testar uma foto nova:
 
+Ele responde a classe, a confiança e o risco. Com `--clima` ele ainda
+consulta a previsão do Open-Meteo para Caldas Novas e compara com o que
+a foto mostra.
+
+## Resultado do treino (08/12)
+
+Na validação acertou 4 de 5 fotos, 80%. Errou uma de céu limpo, uma foto
+com uma nuvem branca grande que ele confundiu com tempestade.
+
+Nos testes com fotos novas acertou 1 de 3: a de tempestade ele acertou
+com confiança 0.94, mas errou a de céu limpo e a de nublado, e nas duas
+a confiança foi baixa. Quando está em dúvida ele tende a responder
+tempestade.
+
+## Para melhorar depois
+
+Colocar mais fotos de céu limpo no dataset e treinar de novo. Também
+ajudaria usar só fotos em que o céu ocupa a maior parte da imagem, sem
+muito chão ou paisagem no meio.
