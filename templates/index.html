@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projeto Nimbus — Classificador de céu</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; color: #222; }
+    h1 { font-size: 24px; }
+    p { color: #555; }
+    #area { border: 2px dashed #888; border-radius: 8px; padding: 40px 20px; text-align: center; cursor: pointer; }
+    #area.arrastando { border-color: #1a73e8; background: #eef4fe; }
+    #previa { max-width: 100%; margin-top: 16px; display: none; border-radius: 8px; }
+    #resultado { margin-top: 20px; padding: 16px; border-radius: 8px; background: #f2f2f2; display: none; }
+    #resultado .risco { font-size: 20px; font-weight: bold; }
+    .baixo { color: #1e7e34; }
+    .moderado { color: #b7791f; }
+    .alto { color: #c5221f; }
+    #carregando { display: none; color: #555; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Projeto Nimbus</h1>
+  <p>Arraste uma foto do céu para cá ou clique para escolher o arquivo.</p>
+
+  <div id="area">Solte a foto aqui</div>
+  <input type="file" id="arquivo" accept=".jpg,.jpeg,.png" hidden>
+  <img id="previa" alt="Foto enviada">
+  <p id="carregando">Classificando...</p>
+
+  <div id="resultado">
+    <div>Classe: <span id="classe"></span></div>
+    <div>Confiança: <span id="confianca"></span></div>
+    <div class="risco">Risco: <span id="risco"></span></div>
+    <div id="descricao"></div>
+  </div>
+
+  <script>
+    const area = document.getElementById("area");
+    const arquivo = document.getElementById("arquivo");
+    const previa = document.getElementById("previa");
+    const resultado = document.getElementById("resultado");
+    const carregando = document.getElementById("carregando");
+
+    area.addEventListener("click", () => arquivo.click());
+    area.addEventListener("dragover", (e) => { e.preventDefault(); area.classList.add("arrastando"); });
+    area.addEventListener("dragleave", () => area.classList.remove("arrastando"));
+    area.addEventListener("drop", (e) => { e.preventDefault(); area.classList.remove("arrastando"); enviar(e.dataTransfer.files[0]); });
+    arquivo.addEventListener("change", () => enviar(arquivo.files[0]));
+
+    async function enviar(foto) {
+      if (!foto) return;
+      previa.src = URL.createObjectURL(foto);
+      previa.style.display = "block";
+      resultado.style.display = "none";
+      carregando.style.display = "block";
+      const dados = new FormData();
+      dados.append("foto", foto);
+      const resp = await fetch("/classificar", { method: "POST", body: dados });
+      const json = await resp.json();
+      carregando.style.display = "none";
+      if (json.erro) { alert(json.erro); return; }
+      document.getElementById("classe").textContent = json.classe;
+      document.getElementById("confianca").textContent = json.confianca;
+      document.getElementById("risco").textContent = json.risco + " — " + json.descricao;
+      document.getElementById("risco").className = json.risco.toLowerCase();
+      resultado.style.display = "block";
+    }
+  </script>
+</body>
+</html>

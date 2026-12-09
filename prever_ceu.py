@@ -8,7 +8,7 @@ Precisa do modelo treinado pelo treinar_ceu.py, que fica em
 runs/ceu_yolov8n_cls/weights/best.pt.
 
 Com --clima, o script também consulta a previsão gratuita do Open-Meteo
-para Caldas Novas/GO e compara com o que a foto mostra. Sem internet,
+para Caldas Novas - Goias e compara com o que a foto mostra. Sem internet,
 só a classificação da foto funciona.
 
 O risco segue a classe da foto:
@@ -16,6 +16,7 @@ O risco segue a classe da foto:
     nublado     -> MODERADO
     tempestade  -> ALTO
 """
+
 import argparse
 import json
 import sys
@@ -31,7 +32,7 @@ RISCO = {
     "nublado": ("MODERADO", "Céu encoberto, chuva fraca possível."),
     "tempestade": ("ALTO", "Nuvens escuras / cumulonimbus, chuva forte possível."),
 }
-# Caldas Novas/GO
+# Caldas Novas - Goias
 LAT, LON = -17.74, -48.62
 FUSO = ZoneInfo("America/Sao_Paulo")
 

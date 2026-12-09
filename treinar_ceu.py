@@ -6,8 +6,8 @@ Como usar:
     python treinar_ceu.py
 
 O script separa o dataset em treino e validação, treina o modelo
-yolov8n-cls por 30 épocas e mostra a acurácia no final. O modelo
-treinado fica em runs/ceu_yolov8n_cls/weights/best.pt.
+yolov8n-cls por 30 épocas e mostra a acurácia no final. 
+O modelo treinado fica em runs/ceu_yolov8n_cls/weights/best.pt.
 """
 import random
 import shutil
@@ -21,6 +21,7 @@ CLASSES = ["ceu_limpo", "nublado", "tempestade"]
 # Quantas fotos de cada classe vão para a validação.
 VAL_POR_CLASSE = {"ceu_limpo": 1, "nublado": 2, "tempestade": 2}
 SEED = 42
+# SEED é usado para padronizar o embaralhamento das fotos/materiais
 
 
 def preparar_split() -> None:
@@ -51,6 +52,8 @@ def main() -> None:
         print("    pip install ultralytics opencv-python")
         sys.exit(1)
 
+    #SPlIT: Separação das imagens do dataset em Treino e Validação
+    # Se fosse usado material de treino em validação, o modelo acertaria tudo 
     preparar_split()
     modelo = YOLO("yolov8n-cls.pt")  # baixa o peso pré-treinado na primeira vez
     resultados = modelo.train(
@@ -87,3 +90,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# Melhor modelo salvo em runs/ceu_yolov8n_cls/weights/best.pt
