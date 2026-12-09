@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projeto Nimbus — Classificador de céu</title>
+  <title>Projeto Nimbus — Céu e fila</title>
   <style>
     body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; color: #222; }
     h1 { font-size: 24px; }
+    h2 { font-size: 20px; margin-top: 40px; }
     p { color: #555; }
-    #area { border: 2px dashed #888; border-radius: 8px; padding: 40px 20px; text-align: center; cursor: pointer; }
+    .modos button { padding: 10px 18px; font-size: 16px; margin-right: 8px; border-radius: 8px; border: 1px solid #888; background: #fff; cursor: pointer; }
+    .modos button.ativo { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+    #area { border: 2px dashed #888; border-radius: 8px; padding: 40px 20px; text-align: center; cursor: pointer; margin-top: 16px; }
     #area.arrastando { border-color: #1a73e8; background: #eef4fe; }
     #previa { max-width: 100%; margin-top: 16px; display: none; border-radius: 8px; }
     #resultado { margin-top: 20px; padding: 16px; border-radius: 8px; background: #f2f2f2; display: none; }
@@ -17,30 +20,61 @@
     .moderado { color: #b7791f; }
     .alto { color: #c5221f; }
     #carregando { display: none; color: #555; margin-top: 16px; }
+    label { display: block; margin-top: 16px; }
+    .demo video { max-width: 100%; border-radius: 8px; margin-top: 8px; }
+    .demo button { margin-top: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid #888; background: #fff; cursor: pointer; }
+    table { border-collapse: collapse; margin-top: 12px; }
+    td, th { border: 1px solid #ccc; padding: 4px 10px; text-align: right; }
   </style>
 </head>
 <body>
   <h1>Projeto Nimbus</h1>
-  <p>Arraste uma foto do céu para cá ou clique para escolher o arquivo.</p>
+  <p>Escolhe o modo, depois arrasta o arquivo ou clica para escolher.</p>
 
-  <div id="area">Solte a foto aqui</div>
-  <input type="file" id="arquivo" accept=".jpg,.jpeg,.png" hidden>
+  <div class="modos">
+    <button id="btn-ceu" class="ativo">Céu</button>
+    <button id="btn-fila">Fila</button>
+  </div>
+
+  <label id="campo-tempo" style="display: none;">
+    Tempo de atendimento (minutos por pessoa):
+    <input type="number" id="tempo" value="0.5" min="0.1" step="0.1" style="width: 70px;">
+  </label>
+
+  <div id="area">Solte a foto do céu aqui</div>
+  <input type="file" id="arquivo" accept=".jpg,.jpeg,.png,.webp,.bmp" hidden>
   <img id="previa" alt="Foto enviada">
   <p id="carregando">Classificando...</p>
 
-  <div id="resultado">
-    <div>Classe: <span id="classe"></span></div>
-    <div>Confiança: <span id="confianca"></span></div>
-    <div class="risco">Risco: <span id="risco"></span></div>
-    <div id="descricao"></div>
-  </div>
+  <div id="resultado"></div>
+
+  <h2>Vídeos de demonstração</h2>
+  <p>Os vídeos que estão na pasta <code>fila/videos/</code>. Clica em "Contar pessoas" para rodar a contagem em cada um.</p>
+  <div id="demos"><p>Carregando vídeos...</p></div>
 
   <script>
+    let modo = "ceu";
     const area = document.getElementById("area");
     const arquivo = document.getElementById("arquivo");
     const previa = document.getElementById("previa");
     const resultado = document.getElementById("resultado");
     const carregando = document.getElementById("carregando");
+    const btnCeu = document.getElementById("btn-ceu");
+    const btnFila = document.getElementById("btn-fila");
+    const campoTempo = document.getElementById("campo-tempo");
+
+    function trocarModo(novo) {
+      modo = novo;
+      btnCeu.classList.toggle("ativo", modo === "ceu");
+      btnFila.classList.toggle("ativo", modo === "fila");
+      campoTempo.style.display = modo === "fila" ? "block" : "none";
+      arquivo.accept = modo === "fila" ? ".jpg,.jpeg,.png,.mp4,.webm,.mov" : ".jpg,.jpeg,.png";
+      area.textContent = modo === "fila" ? "Solte uma foto ou um vídeo da fila aqui" : "Solte a foto do céu aqui";
+      resultado.style.display = "none";
+      previa.style.display = "none";
+    }
+    btnCeu.addEventListener("click", () => trocarModo("ceu"));
+    btnFila.addEventListener("click", () => trocarModo("fila"));
 
     area.addEventListener("click", () => arquivo.click());
     area.addEventListener("dragover", (e) => { e.preventDefault(); area.classList.add("arrastando"); });
@@ -48,24 +82,77 @@
     area.addEventListener("drop", (e) => { e.preventDefault(); area.classList.remove("arrastando"); enviar(e.dataTransfer.files[0]); });
     arquivo.addEventListener("change", () => enviar(arquivo.files[0]));
 
-    async function enviar(foto) {
+    async function enviar(foto, nomeArquivo) {
       if (!foto) return;
-      previa.src = URL.createObjectURL(foto);
-      previa.style.display = "block";
+      const ehVideo = (nomeArquivo || foto.name).match(/\.(mp4|webm|mov)$/i);
+      if (!ehVideo) {
+        previa.src = URL.createObjectURL(foto);
+        previa.style.display = "block";
+      } else {
+        previa.style.display = "none";
+      }
       resultado.style.display = "none";
       carregando.style.display = "block";
+      carregando.textContent = ehVideo ? "Contando pessoas no vídeo, pode demorar um pouco..." : "Classificando...";
       const dados = new FormData();
-      dados.append("foto", foto);
+      dados.append("foto", foto, nomeArquivo || foto.name);
+      dados.append("modo", modo);
+      if (modo === "fila") dados.append("tempo", document.getElementById("tempo").value);
       const resp = await fetch("/classificar", { method: "POST", body: dados });
       const json = await resp.json();
       carregando.style.display = "none";
       if (json.erro) { alert(json.erro); return; }
-      document.getElementById("classe").textContent = json.classe;
-      document.getElementById("confianca").textContent = json.confianca;
-      document.getElementById("risco").textContent = json.risco + " — " + json.descricao;
-      document.getElementById("risco").className = json.risco.toLowerCase();
+      if (json.modo === "fila" && json.tipo === "video") {
+        let linhas = json.por_segundo.map(p =>
+          "<tr><td>" + p.t + "s</td><td>" + p.pessoas + "</td><td>" + p.espera + " min</td></tr>").join("");
+        resultado.innerHTML =
+          "<div>Amostras: <b>" + json.amostras + "</b> (1 por segundo)</div>" +
+          "<div>Tempo de atendimento usado: <b>" + json.tempo + " min/pessoa</b></div>" +
+          "<div>Pessoas na fila: média <b>" + json.media + "</b> | máximo <b>" + json.max + "</b></div>" +
+          "<div class=\"risco\">Espera estimada: média " + json.espera_media + " min | pico " + json.espera_pico + " min</div>" +
+          "<table><tr><th>Tempo</th><th>Pessoas</th><th>Espera</th></tr>" + linhas + "</table>" +
+          "<div class=\"risco\" style=\"margin-top: 12px;\">Valor final (mediana): " + json.mediana + " pessoas | espera " + json.espera_mediana + " min</div>";
+      } else if (json.modo === "fila") {
+        previa.src = "data:image/jpeg;base64," + json.imagem;
+        resultado.innerHTML =
+          "<div>Pessoas na fila: <b>" + json.pessoas + "</b></div>" +
+          "<div>Tempo de atendimento: " + json.tempo + " min/pessoa</div>" +
+          "<div class=\"risco\">Tempo de espera estimado: " + json.espera + " min</div>";
+      } else {
+        resultado.innerHTML =
+          "<div>Classe: " + json.classe + "</div>" +
+          "<div>Confiança: " + json.confianca + "</div>" +
+          "<div class=\"risco " + json.risco.toLowerCase() + "\">Risco: " + json.risco + " — " + json.descricao + "</div>";
+      }
       resultado.style.display = "block";
     }
+
+    async function carregarDemos() {
+      const resp = await fetch("/api/videos");
+      const json = await resp.json();
+      const div = document.getElementById("demos");
+      if (!json.videos.length) {
+        div.innerHTML = "<p>Nenhum vídeo na pasta <code>fila/videos/</code> ainda.</p>";
+        return;
+      }
+      div.innerHTML = "";
+      json.videos.forEach((nome) => {
+        const bloco = document.createElement("div");
+        bloco.className = "demo";
+        bloco.innerHTML = "<p><b>" + nome + "</b></p>" +
+          "<video src=\"/videos/" + nome + "\" controls></video><br>" +
+          "<button>Contar pessoas neste vídeo</button>";
+        bloco.querySelector("button").addEventListener("click", async () => {
+          trocarModo("fila");
+          const r = await fetch("/videos/" + nome);
+          const blob = await r.blob();
+          enviar(blob, nome);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        div.appendChild(bloco);
+      });
+    }
+    carregarDemos();
   </script>
 </body>
 </html>
