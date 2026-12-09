@@ -1,4 +1,4 @@
-# Projeto do céu
+# Projeto Nimbus
 
 A ideia é simples: mostrar uma foto do céu para o modelo e ele dizer se o
 céu está limpo, nublado ou de tempestade. A partir disso a gente estima o
